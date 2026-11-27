@@ -1,1 +1,384 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khubee Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6e8ec;--ink:#3b1f29;--body:#f4a9bc;--body2:#ee93ab;--rim:#e0829d;--lcd:#cfd8c6;--lcd-ink:#1d2a21;--on-body:#4a1d2c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1216;--ink:#f3d9e0}}
+:root[data-theme="dark"]{--bg:#1a1216;--ink:#f3d9e0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;overflow:hidden}
+#app{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:grid;place-items:center;padding:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dev{position:relative;width:min(100%,420px);background:linear-gradient(160deg,var(--body),var(--body2));border:6px solid var(--rim);border-radius:38px;padding:18px 18px 20px;box-shadow:0 18px 40px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.45)}
+.brand{text-align:center;font-weight:800;font-size:12px;letter-spacing:.28em;color:var(--on-body);opacity:.75;margin-bottom:12px}
+.palette{position:absolute;top:13px;right:20px;width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);padding:0;cursor:pointer}
+.lcd{background:var(--lcd);color:var(--lcd-ink);border-radius:16px;padding:12px 12px 12px;min-height:290px;box-shadow:inset 0 3px 8px rgba(0,0,0,.28),0 0 0 4px rgba(255,255,255,.55);overflow:hidden}
+.modes{display:flex;justify-content:space-between;font-size:11px;font-weight:800}
+.modes span{padding:2px 7px;border-radius:4px;opacity:.38;transition:opacity .15s}
+.modes span.on{background:var(--lcd-ink);color:var(--lcd);opacity:1}
+.meta{text-align:right;height:16px;margin-top:6px;font:12px 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.08em}
+#face{text-align:center}
+#row{display:flex;justify-content:center;align-items:flex-end;gap:.1em;padding-top:22px;font-family:'Share Tech Mono',ui-monospace,Menlo,monospace;line-height:1}
+.seg{position:relative;text-align:center;padding:2px 3px;border-radius:8px}
+.seg b{position:relative;display:block;font-weight:400}
+.seg b::before{content:attr(data-g);position:absolute;left:0;top:0;opacity:.07}
+.seg i{display:block;font:800 10px/1 'Nunito',sans-serif;opacity:.6;margin-top:7px;font-style:normal;letter-spacing:.04em}
+.seg.sm b{font-size:.5em}
+.sep{padding-bottom:17px;opacity:.85}
+.seg.edit{background:rgba(29,42,33,.08)}
+.seg.edit::before,.seg.edit::after{position:absolute;left:0;right:0;text-align:center;font:10px/1 sans-serif;opacity:.55}
+.seg.edit::before{content:"\25B4";top:-13px}
+.seg.edit::after{content:"\25BE";bottom:-13px}
+.sub{margin-top:20px;font-size:13px;font-weight:600;min-height:18px}
+#laps{font:12px/1.6 'Share Tech Mono',ui-monospace,monospace;margin-top:6px;opacity:.85;min-height:2px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+.chip{font:800 11px 'Nunito',sans-serif;border:1.5px solid var(--lcd-ink);background:transparent;color:var(--lcd-ink);border-radius:6px;padding:4px 9px;cursor:pointer}
+#wc{font-family:'Share Tech Mono',ui-monospace,monospace;font-size:11px;font-weight:400;padding:3px 7px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.dis{opacity:.35}
+.lcd.ring #row{animation:bl .5s steps(2) infinite}
+@keyframes bl{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.lcd.ring #row{animation:none}}
+.hint{color:var(--on-body);text-align:center;font-weight:600;font-size:13px;line-height:1.45;margin:16px 6px 0;min-height:2.9em}
+.swipe{color:var(--on-body);opacity:.75;text-align:center;font-size:12px;margin:6px 0 12px}
+.dots{display:flex;justify-content:center;gap:7px}
+.dots span{height:7px;width:7px;border-radius:7px;background:var(--on-body);opacity:.3;transition:width .2s,opacity .2s}
+.dots span.on{width:22px;opacity:.85}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+.sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,440px);max-height:82dvh;display:flex;flex-direction:column;gap:10px;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));z-index:11;touch-action:pan-y}
+.sheet h2{margin:0;font-size:16px}
+.sheet .chip{color:var(--ink);border-color:var(--ink)}
+.sheet input[type=text]{font:600 14px 'Nunito',sans-serif;padding:9px 11px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink)}
+.list{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:120px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;font-size:14px;cursor:pointer}
+.row small{opacity:.65;font-size:12px}
+.row.on{background:rgba(128,128,128,.22);font-weight:800}
+.row span:last-child{font-family:'Share Tech Mono',ui-monospace,monospace}
+#wheel{align-self:center;border-radius:50%;touch-action:none;cursor:crosshair;width:220px;height:220px}
+.sw{display:flex;gap:10px;justify-content:center}
+.sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);padding:0;cursor:pointer}
+.sheet label{font-size:12px;font-weight:800;display:flex;gap:10px;align-items:center}
+.sheet input[type=range]{flex:1}
+.btns{display:flex;justify-content:space-between}
+.fileinp{display:none}
+</style>
+</head>
+<body>
+<main id="app">
+  <section class="dev">
+    <div class="brand">KHUBEE</div>
+    <button class="palette" id="pal" aria-label="Color theme"></button>
+    <div class="lcd" id="lcd">
+      <div class="modes" id="modes"></div>
+      <div class="meta" id="tag"></div>
+      <div id="face">
+        <div id="row"></div>
+        <div class="sub" id="sub"></div>
+        <div id="laps"></div>
+      </div>
+      <div class="foot">
+        <button class="chip" id="clr">clear</button>
+        <button class="chip" id="snd" aria-label="Alarm sound">sound</button>
+        <button class="chip" id="wc" aria-label="World clock"></button>
+      </div>
+    </div>
+    <p class="hint" id="hint"></p>
+    <p class="swipe">&larr; mode badalne ke liye left / right swipe &rarr;</p>
+    <div class="dots" id="dots"></div>
+  </section>
+</main>
+
+<div class="backdrop" id="bd" hidden></div>
+<section class="sheet" id="ws" hidden>
+  <h2>World clock</h2>
+  <input type="text" id="q" placeholder="Country ya city search karo" autocomplete="off">
+  <div class="list" id="wl"></div>
+  <div class="btns"><button class="chip" id="woff">Hide</button><button class="chip" data-close>Done</button></div>
+</section>
+<section class="sheet" id="ts" hidden>
+  <h2>Color theme</h2>
+  <canvas id="wheel" width="220" height="220"></canvas>
+  <label>Brightness <input type="range" id="bri" min="55" max="100"></label>
+  <div class="sw" id="pre"></div>
+  <div class="btns"><button class="chip" id="treset">Reset</button><button class="chip" data-close>Done</button></div>
+</section>
+
+<section class="sheet" id="ss" hidden>
+  <h2>Alarm sound</h2>
+  <div class="list" id="sl"></div>
+  <input type="file" id="fi" accept="audio/*" class="fileinp">
+  <label>Volume <input type="range" id="vol" min="10" max="100"></label>
+  <div class="btns"><button class="chip" id="stest">Test</button><button class="chip" data-close>Done</button></div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const MODES=[['clock','Clock'],['timer','Timer'],['sw','Stopwatch'],['alarm','Alarm']];
+const MAX={timer:[99,59,59],alarm:[23,59]};
+const DEF=[346,.3,.96];
+const CITIES='New York|USA|America/New_York;Los Angeles|USA|America/Los_Angeles;Chicago|USA|America/Chicago;Honolulu|USA|Pacific/Honolulu;Toronto|Canada|America/Toronto;Mexico City|Mexico|America/Mexico_City;Sao Paulo|Brazil|America/Sao_Paulo;Buenos Aires|Argentina|America/Argentina/Buenos_Aires;London|United Kingdom|Europe/London;Dublin|Ireland|Europe/Dublin;Paris|France|Europe/Paris;Berlin|Germany|Europe/Berlin;Rome|Italy|Europe/Rome;Madrid|Spain|Europe/Madrid;Amsterdam|Netherlands|Europe/Amsterdam;Zurich|Switzerland|Europe/Zurich;Stockholm|Sweden|Europe/Stockholm;Lisbon|Portugal|Europe/Lisbon;Kyiv|Ukraine|Europe/Kyiv;Moscow|Russia|Europe/Moscow;Istanbul|Turkey|Europe/Istanbul;Cairo|Egypt|Africa/Cairo;Lagos|Nigeria|Africa/Lagos;Nairobi|Kenya|Africa/Nairobi;Johannesburg|South Africa|Africa/Johannesburg;Dubai|UAE|Asia/Dubai;Riyadh|Saudi Arabia|Asia/Riyadh;Tehran|Iran|Asia/Tehran;Jerusalem|Israel|Asia/Jerusalem;Kabul|Afghanistan|Asia/Kabul;Karachi|Pakistan|Asia/Karachi;Kolkata|India|Asia/Kolkata;Kathmandu|Nepal|Asia/Kathmandu;Dhaka|Bangladesh|Asia/Dhaka;Colombo|Sri Lanka|Asia/Colombo;Bangkok|Thailand|Asia/Bangkok;Ho Chi Minh|Vietnam|Asia/Ho_Chi_Minh;Jakarta|Indonesia|Asia/Jakarta;Singapore|Singapore|Asia/Singapore;Kuala Lumpur|Malaysia|Asia/Kuala_Lumpur;Manila|Philippines|Asia/Manila;Hong Kong|Hong Kong|Asia/Hong_Kong;Shanghai|China|Asia/Shanghai;Seoul|South Korea|Asia/Seoul;Tokyo|Japan|Asia/Tokyo;Perth|Australia|Australia/Perth;Sydney|Australia|Australia/Sydney;Auckland|New Zealand|Pacific/Auckland'.split(';').map(s=>s.split('|'));
+let S={h24:true,snd:{tone:'beep',vol:.8,name:''},wc:'America/New_York',theme:null,timer:{set:[0,5,0],running:false,end:0,left:0},sw:{running:false,start:0,acc:0,laps:[]},alarm:{set:[7,0],armed:false,fired:''}};
+let mi=0,ringing=null,ringT=null,ac=null,drawn='',lapsHtml='',fl='',flT=0,wcKey='';
+try{const j=JSON.parse(localStorage.getItem('khubee-v2')||'null');if(j){S=Object.assign(S,j.S);mi=Math.min(j.mi||0,MODES.length-1)}}catch(e){}
+const save=()=>{try{localStorage.setItem('khubee-v2',JSON.stringify({S,mi}))}catch(e){}};
+const p=(n,l=2)=>String(n).padStart(l,'0');
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const c=(v,l,e,s,sm)=>({v,l,e,s,sm});
+function flash(m){fl=m;clearTimeout(flT);flT=setTimeout(()=>{fl=''},1800);buzz(30);draw()}
+
+/* sound */
+const TONES=[['beep','Beep'],['digital','Digital'],['bell','Bell'],['chime','Chime'],['siren','Siren'],['custom','Meri audio file']];
+let aud=null,cUrl='';
+function AC(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function note(f,t0,d,type,vol){try{const o=ac.createOscillator(),g=ac.createGain(),T=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,T);g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(vol*S.snd.vol,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+d+.02)}catch(e){}}
+function tone(n){AC();
+  if(n==='beep'){note(1800,0,.12,'square',.25);note(1800,.18,.12,'square',.25)}
+  else if(n==='digital'){[0,.15,.3].forEach(t=>note(2200,t,.1,'sine',.5))}
+  else if(n==='bell'){note(880,0,1.1,'sine',.6);note(2429,0,.6,'sine',.25)}
+  else if(n==='chime'){[523,659,784].forEach((f,i)=>note(f,i*.22,.5,'triangle',.5))}
+  else if(n==='siren'){for(let i=0;i<4;i++)note(i%2?600:1000,i*.25,.24,'sawtooth',.3)}
+}
+function playSound(){
+  if(S.snd.tone==='custom'&&aud){aud.volume=S.snd.vol;aud.currentTime=0;aud.play().catch(()=>tone('beep'));return}
+  tone(S.snd.tone==='custom'?'beep':S.snd.tone);
+}
+function ring(msg){ringing=msg;clearInterval(ringT);
+  if(S.snd.tone==='custom'&&aud){aud.loop=true;playSound();ringT=setInterval(()=>buzz(250),900)}
+  else{const f=()=>{playSound();buzz(250)};f();ringT=setInterval(f,1500)}}
+function stopRing(){clearInterval(ringT);ringing=null;stopTest()}
+function stopTest(){if(aud){aud.pause();aud.currentTime=0}}
+function testSound(){stopTest();if(aud)aud.loop=false;playSound()}
+/* custom sound file kept on device (IndexedDB) */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('khubee',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function putFile(b){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(b,'snd');t.oncomplete=res;t.onerror=rej})}
+async function getFile(){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get('snd');r.onsuccess=()=>res(r.result);r.onerror=rej})}
+function setCustom(b){if(cUrl)URL.revokeObjectURL(cUrl);cUrl=URL.createObjectURL(b);aud=new Audio(cUrl);aud.preload='auto'}
+/* background alarms on Android (Capacitor Local Notifications) */
+const LN=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+async function nSched(id,at,title){const L=LN();if(!L)return;try{await L.cancel({notifications:[{id}]});await L.schedule({notifications:[{id,title,body:'Khubee Timer',channelId:'khubee',schedule:{at:new Date(at),allowWhileIdle:true}}]})}catch(e){}}
+async function nCancel(id){const L=LN();if(!L)return;try{await L.cancel({notifications:[{id}]})}catch(e){}}
+function nextAlarm(){const a=S.alarm,d=new Date(),t=new Date(d);t.setHours(a.set[0],a.set[1],0,0);if(t<=d)t.setDate(t.getDate()+1);return t}
+function syncTimer(){S.timer.running?nSched(2,S.timer.end,'Timer khatam'):nCancel(2)}
+function syncAlarm(){S.alarm.armed?nSched(1,nextAlarm().getTime(),'Alarm'):nCancel(1)}
+
+/* views */
+function view(){
+  const id=MODES[mi][0],t=Date.now(),d=new Date();
+  if(id==='clock'){
+    let h=d.getHours(),tag='24h';
+    if(!S.h24){tag=h>=12?'PM':'AM';h=h%12||12}
+    return{cols:[c(p(h),'hour'),c(p(d.getMinutes()),'min'),c(p(d.getSeconds()),'sec')],tag,cl:0,
+      sub:d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}),laps:'',hint:'Upar ya neeche swipe: 12h / 24h. Kone ke chhote clock par tap karke desh badlo'};
+  }
+  if(id==='timer'){
+    const o=S.timer,tot=o.set[0]*3600+o.set[1]*60+o.set[2];
+    const s=Math.ceil((o.running?Math.max(0,o.end-t):(o.left||tot*1000))/1000),ed=!o.running;
+    return{cols:[c(p(Math.floor(s/3600)),'hour',ed),c(p(Math.floor(s%3600/60)),'min',ed),c(p(s%60),'sec',ed)],cl:o.running?2:1,
+      tag:o.running?'RUN':o.left?'PAUSE':'SET',sub:o.running?'Countdown chal raha hai':o.left?'Ruka hua hai':'Countdown set karo',laps:'',
+      hint:(ed?'Number par upar-neeche swipe karke set karo. ':'')+'Tap: start / pause. Clear sirf ruke hue timer par'};
+  }
+  if(id==='sw'){
+    const o=S.sw,el=o.acc+(o.running?t-o.start:0);
+    const fmt=e=>p(Math.floor(e/36e5))+':'+p(Math.floor(e%36e5/6e4))+':'+p(Math.floor(e%6e4/1e3))+'.'+p(Math.floor(e%1e3/10));
+    const lp=o.laps.slice(-3).map((e,i,a)=>'Lap '+(o.laps.length-a.length+i+1)+'  '+fmt(e)).reverse().join('<br>');
+    return{cols:[c(p(Math.floor(el/36e5)),'hour'),c(p(Math.floor(el%36e5/6e4)),'min'),c(p(Math.floor(el%6e4/1e3)),'sec'),c(p(Math.floor(el%1e3/10)),'cs','','.',true)],cl:o.running?2:1,
+      tag:o.running?'RUN':el?'STOP':'0',sub:'',laps:lp,hint:'Tap: start / stop. Chalte time upar swipe: lap. Clear sirf ruke hue stopwatch par'};
+  }
+  const a=S.alarm,dd=new Date();let sub='Alarm band hai';
+  if(a.armed){const tg=new Date(dd);tg.setHours(a.set[0],a.set[1],0,0);if(tg<=dd)tg.setDate(tg.getDate()+1);const m=Math.round((tg-dd)/6e4);sub=Math.floor(m/60)+' ghante '+m%60+' min baad bajega'}
+  return{cols:[c(p(a.set[0]),'hour',true),c(p(a.set[1]),'min',true)],cl:1,tag:a.armed?'ON':'OFF',sub,laps:'',hint:'Ghanta / minute par upar-neeche swipe karo. Tap: alarm on / off'};
+}
+function fit(v){
+  const w=$('face').clientWidth-16;let u=0;
+  v.cols.forEach((x,i)=>{u+=x.v.length*(x.sm?.5:1)+(i?.45:0)});
+  $('row').style.fontSize=Math.min(92,w/(u*.62+.4))+'px';
+}
+const fm={};
+function tzTime(tz){const k=tz+S.h24;fm[k]=fm[k]||new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:!S.h24});return fm[k].format(new Date())}
+function draw(){
+  const v=view(),key=mi+'/'+v.cols.length,row=$('row');
+  if(key!==drawn){drawn=key;
+    row.innerHTML=v.cols.map((x,i)=>(i?'<span class="sep">'+(x.s||':')+'</span>':'')+'<div class="seg'+(x.sm?' sm':'')+'" data-i="'+i+'"><b></b><i></i></div>').join('');
+    fit(v)}
+  const sg=row.querySelectorAll('.seg');
+  v.cols.forEach((x,i)=>{const s=sg[i],b=s.firstChild;if(b.textContent!==x.v){b.textContent=x.v;b.dataset.g='8'.repeat(x.v.length)}s.lastChild.textContent=x.l;s.classList.toggle('edit',!!x.e)});
+  $('tag').textContent=v.tag;
+  $('sub').textContent=ringing?ringing+' \u00B7 tap karke band karo':(fl||v.sub);
+  $('hint').textContent=v.hint;
+  if(v.laps!==lapsHtml){lapsHtml=v.laps;$('laps').innerHTML=v.laps}
+  $('lcd').classList.toggle('ring',!!ringing);
+  const cl=$('clr');cl.style.visibility=v.cl?'visible':'hidden';cl.classList.toggle('dis',v.cl===2);
+  const m0=MODES[mi][0];$('snd').style.visibility=(m0==='timer'||m0==='alarm')?'visible':'hidden';
+  const k=Math.floor(Date.now()/1e3)+S.wc+S.h24;
+  if(k!==wcKey){wcKey=k;const ct=CITIES.find(x=>x[2]===S.wc);$('wc').textContent=ct?ct[0]+' '+tzTime(S.wc):'+ world clock'}
+}
+function marks(){
+  document.querySelectorAll('#modes span').forEach((s,i)=>s.classList.toggle('on',i===mi));
+  document.querySelectorAll('#dots span').forEach((s,i)=>s.classList.toggle('on',i===mi));
+}
+function go(dir){
+  mi=(mi+dir+MODES.length)%MODES.length;marks();save();buzz(10);drawn='';lapsHtml='';fl='';draw();
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('face').animate([{transform:'translateX('+(dir*36)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'});
+}
+
+/* actions */
+function adj(i,delta){
+  const id=MODES[mi][0],mx=MAX[id];
+  if(!mx||i>=mx.length||S[id].running)return;
+  const n=mx[i]+1;S[id].set[i]=((S[id].set[i]+delta)%n+n)%n;
+  if(id==='alarm'){S.alarm.fired='';syncAlarm()}else S.timer.left=0;
+  save();draw();
+}
+function act(){
+  if(ringing){stopRing();return}
+  const id=MODES[mi][0];
+  if(id==='timer'){
+    const o=S.timer,tot=o.set[0]*3600+o.set[1]*60+o.set[2];
+    if(o.running){o.left=Math.max(0,o.end-Date.now());o.running=false}
+    else{if(!o.left){if(!tot)return flash('Pehle time set karo');o.left=tot*1000}o.end=Date.now()+o.left;o.running=true}
+  }else if(id==='sw'){
+    const o=S.sw;if(o.running){o.acc+=Date.now()-o.start;o.running=false}else{o.start=Date.now();o.running=true}
+  }else if(id==='alarm'){S.alarm.armed=!S.alarm.armed;S.alarm.fired=''}
+  syncTimer();syncAlarm();buzz(15);save();draw();
+}
+function clearIt(){
+  if(ringing){stopRing();return}
+  const id=MODES[mi][0];
+  if(id==='timer'){if(S.timer.running)return flash('Pehle pause karo, phir clear');Object.assign(S.timer,{set:[0,0,0],left:0})}
+  else if(id==='sw'){if(S.sw.running)return flash('Pehle stop karo, phir clear');Object.assign(S.sw,{acc:0,laps:[]})}
+  else if(id==='alarm'){Object.assign(S.alarm,{armed:false,set:[0,0],fired:''})}
+  else return;
+  syncTimer();syncAlarm();buzz(40);save();draw();
+}
+function vert(dir){
+  const id=MODES[mi][0];
+  if(id==='clock'){S.h24=!S.h24;wcKey='';buzz(10)}
+  else if(id==='sw'&&dir<0&&S.sw.running){S.sw.laps.push(S.sw.acc+Date.now()-S.sw.start);buzz(20)}
+  save();draw();
+}
+
+/* gestures */
+let g=null;const app=$('app');
+app.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.chip,.palette'))return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(_){}
+  const sg=e.target.closest('.seg.edit');
+  g={x:e.clientX,y:e.clientY,ax:null,i:sg?+sg.dataset.i:-1,last:0,long:false};
+  g.t=setTimeout(()=>{if(g&&!g.ax){g.long=true;clearIt()}},650);
+  try{app.setPointerCapture(e.pointerId)}catch(_){}
+});
+app.addEventListener('pointermove',e=>{
+  if(!g)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.ax&&Math.hypot(dx,dy)>10){g.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';clearTimeout(g.t)}
+  if(g.ax==='y'&&g.i>=0){const st=Math.round(-dy/24);if(st!==g.last){adj(g.i,st-g.last);g.last=st;buzz(8)}}
+});
+app.addEventListener('pointerup',e=>{
+  if(!g)return;clearTimeout(g.t);
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(g.ax==='x'&&Math.abs(dx)>50)go(dx<0?1:-1);
+  else if(g.ax==='y'&&g.i<0&&Math.abs(dy)>50)vert(dy<0?-1:1);
+  else if(!g.ax&&!g.long)act();
+  g=null;draw();
+});
+app.addEventListener('pointercancel',()=>{if(g)clearTimeout(g.t);g=null});
+app.addEventListener('wheel',e=>{const sg=e.target.closest('.seg.edit');if(sg){e.preventDefault();adj(+sg.dataset.i,e.deltaY<0?1:-1)}},{passive:false});
+addEventListener('keydown',e=>{
+  if(!$('bd').hidden||e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();act()}
+});
+addEventListener('resize',()=>{drawn=''});
+$('clr').onclick=clearIt;
+
+/* sheets */
+function openSheet(id){$('bd').hidden=false;$(id).hidden=false}
+function closeSheets(){['bd','ws','ts','ss'].forEach(i=>$(i).hidden=true);stopTest();save();wcKey='';draw()}
+$('bd').onclick=closeSheets;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
+function worldList(){
+  const q=$('q').value.trim().toLowerCase();
+  $('wl').innerHTML=CITIES.filter(x=>!q||(x[0]+' '+x[1]).toLowerCase().includes(q)).map(x=>
+    '<div class="row'+(x[2]===S.wc?' on':'')+'" data-tz="'+x[2]+'"><span>'+x[0]+' <small>'+x[1]+'</small></span><span>'+tzTime(x[2])+'</span></div>').join('')||'<div class="row"><small>Kuch nahi mila</small></div>';
+}
+$('wc').onclick=()=>{$('q').value='';worldList();openSheet('ws')};
+$('q').oninput=worldList;
+$('wl').onclick=e=>{const r=e.target.closest('.row[data-tz]');if(r){S.wc=r.dataset.tz;buzz(10);closeSheets()}};
+$('woff').onclick=()=>{S.wc='';closeSheets()};
+
+/* color theme */
+const hsv=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))))};return[f(5),f(3),f(1)]};
+const hex=a=>'#'+a.map(x=>x.toString(16).padStart(2,'0')).join('');
+function applyTheme(){
+  const t=S.theme||DEF,st=document.documentElement.style;
+  const b=hsv(t[0],t[1],t[2]),L=.2126*b[0]+.7152*b[1]+.0722*b[2];
+  st.setProperty('--body',hex(b));
+  st.setProperty('--body2',hex(hsv(t[0],Math.min(1,t[1]*1.25+.04),t[2]*.94)));
+  st.setProperty('--rim',hex(hsv(t[0],Math.min(1,t[1]*1.5+.08),t[2]*.84)));
+  st.setProperty('--on-body',L>150?hex(hsv(t[0],.7,.24)):'#ffffff');
+}
+function drawWheel(){
+  const cv=$('wheel'),x=cv.getContext('2d'),n=220,r=n/2,im=x.createImageData(n,n),t=S.theme||DEF;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const dx=i-r+.5,dy=j-r+.5,d=Math.hypot(dx,dy);
+    if(d<=r){let h=Math.atan2(dy,dx)*180/Math.PI;if(h<0)h+=360;im.data.set([...hsv(h,d/r,t[2]),255],(j*n+i)*4)}
+  }
+  x.putImageData(im,0,0);
+  const a=t[0]*Math.PI/180,m=t[1]*r,px=r+Math.cos(a)*m,py=r+Math.sin(a)*m;
+  x.beginPath();x.arc(px,py,9,0,7);x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+  x.beginPath();x.arc(px,py,11,0,7);x.lineWidth=1;x.strokeStyle='#000';x.stroke();
+  $('bri').value=Math.round(t[2]*100);
+}
+function pick(e){
+  const cv=$('wheel'),b=cv.getBoundingClientRect(),r=b.width/2;
+  const dx=e.clientX-b.left-r,dy=e.clientY-b.top-r;let h=Math.atan2(dy,dx)*180/Math.PI;if(h<0)h+=360;
+  S.theme=[h,Math.min(1,Math.hypot(dx,dy)/r),(S.theme||DEF)[2]];applyTheme();drawWheel();
+}
+let wd=false;const wv=$('wheel');
+wv.addEventListener('pointerdown',e=>{wd=true;wv.setPointerCapture(e.pointerId);pick(e)});
+wv.addEventListener('pointermove',e=>{if(wd)pick(e)});
+wv.addEventListener('pointerup',()=>{wd=false;save()});
+$('bri').oninput=e=>{const t=(S.theme||DEF).slice();t[2]=e.target.value/100;S.theme=t;applyTheme();drawWheel();save()};
+$('treset').onclick=()=>{S.theme=null;applyTheme();drawWheel();save()};
+$('pre').innerHTML=[[346,.3,.96],[268,.35,.95],[150,.38,.88],[200,.42,.95],[45,.58,.98],[10,.6,.97]].map(t=>'<button style="background:'+hex(hsv(...t))+'" data-t="'+t+'" aria-label="Preset"></button>').join('');
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b){S.theme=b.dataset.t.split(',').map(Number);applyTheme();drawWheel();save()}};
+$('pal').onclick=()=>{drawWheel();openSheet('ts')};
+
+/* tick */
+setInterval(()=>{
+  const t=Date.now(),o=S.timer;
+  if(o.running&&t>=o.end){o.running=false;o.left=0;save();nCancel(2);ring('Timer khatam')}
+  const a=S.alarm,d=new Date(),k=d.toDateString()+d.getHours()+':'+d.getMinutes();
+  if(a.armed&&d.getHours()===a.set[0]&&d.getMinutes()===a.set[1]&&a.fired!==k){a.fired=k;a.armed=false;save();nCancel(1);ring('Alarm')}
+  draw();
+},50);
+
+$('modes').innerHTML=MODES.map(m=>'<span>'+m[1]+'</span>').join('');
+$('dots').innerHTML=MODES.map(()=>'<span></span>').join('');
+/* sound sheet */
+function soundList(){
+  $('sl').innerHTML=TONES.map(t=>'<div class="row'+(S.snd.tone===t[0]?' on':'')+'" data-tone="'+t[0]+'"><span>'+t[1]+(t[0]==='custom'?' <small>'+(S.snd.name||'file chuno')+'</small>':'')+'</span><span>'+(S.snd.tone===t[0]?'\u2713':'')+'</span></div>').join('');
+  $('vol').value=Math.round(S.snd.vol*100);
+}
+$('snd').onclick=()=>{soundList();openSheet('ss')};
+$('sl').onclick=e=>{const r=e.target.closest('.row[data-tone]');if(!r)return;const t=r.dataset.tone;
+  if(t==='custom'&&(!aud||S.snd.tone==='custom')){$('fi').click();return}
+  S.snd.tone=t;save();soundList();testSound()};
+$('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  if(f.size>8e6){e.target.value='';return}
+  setCustom(f);S.snd.tone='custom';S.snd.name=f.name.replace(/[<>&"]/g,'').slice(0,28);
+  try{await putFile(f)}catch(_){}
+  save();soundList();testSound();e.target.value=''};
+$('stest').onclick=testSound;
+$('vol').oninput=e=>{S.snd.vol=e.target.value/100;if(aud)aud.volume=S.snd.vol;save()};
+getFile().then(b=>{if(b)setCustom(b)}).catch(()=>{});
+(async()=>{const L=LN();if(!L)return;try{await L.requestPermissions();await L.createChannel({id:'khubee',name:'Khubee alarms',importance:5,visibility:1,vibration:true})}catch(e){}})();
+applyTheme();marks();draw();
+</script>
+</body>
+</html>
 
